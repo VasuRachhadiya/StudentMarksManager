@@ -1,0 +1,22 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Copy project file and restore NuGet dependencies
+COPY StudentMarksManager/StudentMarksManager.csproj StudentMarksManager/
+RUN dotnet restore StudentMarksManager/StudentMarksManager.csproj
+
+# Copy MVC application source and publish Release output
+COPY StudentMarksManager/ StudentMarksManager/
+RUN dotnet publish StudentMarksManager/StudentMarksManager.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_RUNNING_IN_CONTAINER=true
+ENV ASPNETCORE_HTTP_PORTS=""
+ENV ASPNETCORE_URLS=http://0.0.0.0:80
+EXPOSE 80
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "StudentMarksManager.dll"]

@@ -1,0 +1,26 @@
+# .NET / Visual Studio / Rider / VS Code
+bin/
+obj/
+out/
+Publish/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vercel & local env
+.vercel
+.env
+.env*.local

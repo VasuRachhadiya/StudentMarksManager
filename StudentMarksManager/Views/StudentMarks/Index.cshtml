@@ -1,0 +1,220 @@
+@model StudentAcademicPageViewModel
+@{
+    ViewData["Title"] = "Student & Subject-Wise Marks Manager";
+
+    var totalStudents = Model.Students.Count;
+    var passedCount = Model.Students.Count(s => string.Equals(s.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase));
+    var failedCount = totalStudents - passedCount;
+    var averagePercentage = totalStudents > 0
+        ? Math.Round(Model.Students.Average(s => s.Percentage), 2)
+        : 0.00m;
+
+    var subjectColumns = Model.Students
+        .SelectMany(s => s.Subjects.Select(sub => sub.SubjectName))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    if (subjectColumns.Count == 0)
+    {
+        subjectColumns = StudentMarkEntryViewModel.DefaultSubjectNames.ToList();
+    }
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Student &amp; Subject-Wise Marks Manager</h1>
+        <p class="text-muted mb-0">
+            Enter student details and subject marks to automatically calculate totals, percentages, and Pass/Fail results.
+        </p>
+    </div>
+    <span class="badge bg-light text-dark border px-3 py-2 align-self-start align-self-md-center">
+        Pass Rule: &ge; 35 per subject &amp; &ge; 40.00% overall
+    </span>
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <strong>Success:</strong> @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 summary-card">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Total Students</div>
+                <div class="fs-3 fw-bold mt-1">@totalStudents</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 summary-card">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Passed</div>
+                <div class="fs-3 fw-bold text-success mt-1">@passedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 summary-card">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Failed</div>
+                <div class="fs-3 fw-bold text-danger mt-1">@failedCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 summary-card">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Class Average</div>
+                <div class="fs-3 fw-bold text-primary mt-1">@averagePercentage.ToString("F2")%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-bottom py-3">
+        <h2 class="h5 fw-semibold mb-0">Add Student Marks</h2>
+    </div>
+    <div class="card-body p-4">
+        <form asp-controller="StudentMarks" asp-action="Create" asp-antiforgery="false" method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-7">
+                    <label asp-for="NewStudent.StudentName" class="form-label fw-medium"></label>
+                    <input asp-for="NewStudent.StudentName" class="form-control" placeholder="e.g. Ananya Desai" autocomplete="off" />
+                    <span asp-validation-for="NewStudent.StudentName" class="text-danger small d-block mt-1"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="NewStudent.RollNumber" class="form-label fw-medium"></label>
+                    <input asp-for="NewStudent.RollNumber" class="form-control" placeholder="e.g. R104" autocomplete="off" />
+                    <span asp-validation-for="NewStudent.RollNumber" class="text-danger small d-block mt-1"></span>
+                </div>
+            </div>
+
+            <div class="mb-2 d-flex justify-content-between align-items-center">
+                <h3 class="h6 fw-semibold text-uppercase text-muted mb-0">Subject-Wise Marks (0 &ndash; 100)</h3>
+                <span asp-validation-for="NewStudent.Subjects" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                @for (var i = 0; i < Model.NewStudent.Subjects.Count; i++)
+                {
+                    var subject = Model.NewStudent.Subjects[i];
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                            <input type="hidden" asp-for="NewStudent.Subjects[i].SubjectName" />
+                            <input type="hidden" asp-for="NewStudent.Subjects[i].MaxMarks" />
+
+                            <label asp-for="NewStudent.Subjects[i].MarksObtained" class="form-label fw-semibold mb-2">
+                                @subject.SubjectName
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="NewStudent.Subjects[i].MarksObtained"
+                                       type="number"
+                                       min="0"
+                                       max="100"
+                                       class="form-control"
+                                       aria-label="@subject.SubjectName marks" />
+                                <span class="input-group-text text-muted">/ @subject.MaxMarks</span>
+                            </div>
+                            <span asp-validation-for="NewStudent.Subjects[i].MarksObtained" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                <button type="submit" class="btn btn-primary px-4">Save Student Result</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h5 fw-semibold mb-0">Student Academic Results</h2>
+        <span class="text-muted small">@totalStudents record@(totalStudents == 1 ? "" : "s")</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Students.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">
+                No student records found. Use the form above to add a student.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="ps-3">Roll No.</th>
+                            <th scope="col">Student Name</th>
+                            @foreach (var subjectName in subjectColumns)
+                            {
+                                <th scope="col" class="text-center">@subjectName</th>
+                            }
+                            <th scope="col" class="text-center">Total Score</th>
+                            <th scope="col" class="text-center">Percentage</th>
+                            <th scope="col" class="text-center pe-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var student in Model.Students)
+                        {
+                            var isPass = string.Equals(student.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase);
+                            <tr>
+                                <td class="ps-3 fw-semibold text-nowrap">@student.RollNumber</td>
+                                <td class="fw-medium text-nowrap">@student.StudentName</td>
+                                @foreach (var subjectName in subjectColumns)
+                                {
+                                    var subjectMark = student.Subjects.FirstOrDefault(s =>
+                                        string.Equals(s.SubjectName, subjectName, StringComparison.OrdinalIgnoreCase));
+                                    if (subjectMark is null)
+                                    {
+                                        <td class="text-center text-muted">&mdash;</td>
+                                    }
+                                    else
+                                    {
+                                        var belowSubjectPass = subjectMark.MarksObtained < 35;
+                                        <td class="text-center @(belowSubjectPass ? "text-danger fw-semibold" : "")">
+                                            @subjectMark.MarksObtained
+                                        </td>
+                                    }
+                                }
+                                <td class="text-center fw-semibold text-nowrap">
+                                    @student.TotalMarksObtained / @student.TotalMaxMarks
+                                </td>
+                                <td class="text-center fw-semibold text-nowrap">
+                                    @student.Percentage.ToString("F2")%
+                                </td>
+                                <td class="text-center pe-3">
+                                    @if (isPass)
+                                    {
+                                        <span class="badge rounded-pill bg-success px-3 py-2">Pass</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-danger px-3 py-2">Fail</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
