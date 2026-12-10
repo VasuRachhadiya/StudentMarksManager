@@ -1,13 +1,21 @@
+@using System.Text.Json
 @model StudentAcademicPageViewModel
 @{
-    ViewData["Title"] = "Student & Subject-Wise Marks Manager";
+    ViewData["Title"] = "Student Marks Dashboard";
 
     var totalStudents = Model.Students.Count;
     var passedCount = Model.Students.Count(s => string.Equals(s.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase));
     var failedCount = totalStudents - passedCount;
+    var passRate = totalStudents > 0
+        ? Math.Round(((decimal)passedCount / totalStudents) * 100m, 1)
+        : 0.0m;
     var averagePercentage = totalStudents > 0
         ? Math.Round(Model.Students.Average(s => s.Percentage), 2)
         : 0.00m;
+    var topStudent = Model.Students
+        .OrderByDescending(s => s.Percentage)
+        .ThenBy(s => s.Id)
+        .FirstOrDefault();
 
     var subjectColumns = Model.Students
         .SelectMany(s => s.Subjects.Select(sub => sub.SubjectName))
@@ -18,200 +26,531 @@
     {
         subjectColumns = StudentMarkEntryViewModel.DefaultSubjectNames.ToList();
     }
+
+    var openCreateForm = ViewData["OpenCreateForm"] as bool? == true || !ViewData.ModelState.IsValid;
 }
 
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-    <div>
-        <h1 class="h2 fw-bold mb-1">Student &amp; Subject-Wise Marks Manager</h1>
-        <p class="text-muted mb-0">
-            Enter student details and subject marks to automatically calculate totals, percentages, and Pass/Fail results.
-        </p>
+<section class="hero-banner mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 position-relative">
+        <div>
+            <div class="text-uppercase small fw-semibold tracking-wide opacity-75 mb-1">Academic Evaluation Console</div>
+            <h1 class="h2 fw-bold mb-1">Student &amp; Subject-Wise Marks Manager</h1>
+            <p class="hero-subtitle mb-0">
+                Create, inspect, edit, and manage subject-wise marks with automated totals, percentages, and Pass/Fail evaluation.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button"
+                    class="btn btn-hero-cta d-inline-flex align-items-center gap-2"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#createStudentPanel"
+                    aria-expanded="@(openCreateForm ? "true" : "false")"
+                    aria-controls="createStudentPanel">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Add New Student
+            </button>
+        </div>
     </div>
-    <span class="badge bg-light text-dark border px-3 py-2 align-self-start align-self-md-center">
-        Pass Rule: &ge; 35 per subject &amp; &ge; 40.00% overall
-    </span>
-</div>
+</section>
 
 @if (TempData["SuccessMessage"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
 {
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        <strong>Success:</strong> @successMessage
+    <div class="alert alert-success app-alert alert-dismissible fade show d-flex align-items-center gap-2 mb-4" role="alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <div class="flex-grow-1">@successMessage</div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 summary-card">
-            <div class="card-body">
-                <div class="text-muted small text-uppercase fw-semibold">Total Students</div>
-                <div class="fs-3 fw-bold mt-1">@totalStudents</div>
-            </div>
-        </div>
+@if (TempData["ErrorMessage"] is string errorMessage && !string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger app-alert alert-dismissible fade show d-flex align-items-center gap-2 mb-4" role="alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <div class="flex-grow-1">@errorMessage</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 summary-card">
-            <div class="card-body">
-                <div class="text-muted small text-uppercase fw-semibold">Passed</div>
-                <div class="fs-3 fw-bold text-success mt-1">@passedCount</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 summary-card">
-            <div class="card-body">
-                <div class="text-muted small text-uppercase fw-semibold">Failed</div>
-                <div class="fs-3 fw-bold text-danger mt-1">@failedCount</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 summary-card">
-            <div class="card-body">
-                <div class="text-muted small text-uppercase fw-semibold">Class Average</div>
-                <div class="fs-3 fw-bold text-primary mt-1">@averagePercentage.ToString("F2")%</div>
-            </div>
-        </div>
-    </div>
-</div>
+}
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white border-bottom py-3">
-        <h2 class="h5 fw-semibold mb-0">Add Student Marks</h2>
-    </div>
-    <div class="card-body p-4">
-        <form asp-controller="StudentMarks" asp-action="Create" asp-antiforgery="false" method="post">
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-
-            <div class="row g-3 mb-4">
-                <div class="col-md-7">
-                    <label asp-for="NewStudent.StudentName" class="form-label fw-medium"></label>
-                    <input asp-for="NewStudent.StudentName" class="form-control" placeholder="e.g. Ananya Desai" autocomplete="off" />
-                    <span asp-validation-for="NewStudent.StudentName" class="text-danger small d-block mt-1"></span>
+<section class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="kpi-label">Total Students</div>
+                    <div class="kpi-value mt-1">@totalStudents</div>
+                    <div class="kpi-meta mt-1">@subjectColumns.Count subject@(subjectColumns.Count == 1 ? "" : "s") tracked</div>
                 </div>
-                <div class="col-md-5">
-                    <label asp-for="NewStudent.RollNumber" class="form-label fw-medium"></label>
-                    <input asp-for="NewStudent.RollNumber" class="form-control" placeholder="e.g. R104" autocomplete="off" />
-                    <span asp-validation-for="NewStudent.RollNumber" class="text-danger small d-block mt-1"></span>
+                <span class="kpi-icon kpi-icon-indigo" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="kpi-label">Passed</div>
+                    <div class="kpi-value text-success mt-1">@passedCount</div>
+                    <div class="kpi-meta mt-1">@passRate.ToString("F1")% pass rate</div>
                 </div>
+                <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                </span>
             </div>
-
-            <div class="mb-2 d-flex justify-content-between align-items-center">
-                <h3 class="h6 fw-semibold text-uppercase text-muted mb-0">Subject-Wise Marks (0 &ndash; 100)</h3>
-                <span asp-validation-for="NewStudent.Subjects" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="kpi-label">Failed</div>
+                    <div class="kpi-value text-danger mt-1">@failedCount</div>
+                    <div class="kpi-meta mt-1">@(failedCount == 0 ? "All students passing" : "Requires review")</div>
+                </div>
+                <span class="kpi-icon kpi-icon-rose" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        <line x1="12" y1="9" x2="12" y2="13" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                </span>
             </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="kpi-label">Class Average</div>
+                    <div class="kpi-value text-primary mt-1">@averagePercentage.ToString("F2")%</div>
+                    <div class="kpi-meta mt-1 text-truncate" style="max-width: 170px;">
+                        @(topStudent is not null ? $"Top: {topStudent.StudentName} ({topStudent.Percentage:F1}%)" : "No records yet")
+                    </div>
+                </div>
+                <span class="kpi-icon kpi-icon-sky" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="7" />
+                        <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+                    </svg>
+                </span>
+            </div>
+        </div>
+    </div>
+</section>
 
-            <div class="row g-3 mb-4">
-                @for (var i = 0; i < Model.NewStudent.Subjects.Count; i++)
-                {
-                    var subject = Model.NewStudent.Subjects[i];
-                    <div class="col-12 col-sm-6 col-lg-4">
-                        <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                            <input type="hidden" asp-for="NewStudent.Subjects[i].SubjectName" />
-                            <input type="hidden" asp-for="NewStudent.Subjects[i].MaxMarks" />
+<section id="createStudentPanel" class="collapse @(openCreateForm ? "show" : "") mb-4">
+    <div class="surface-card overflow-hidden">
+        <div class="px-4 py-3 border-bottom bg-light-subtle d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h5 fw-bold mb-0">Add Student Marks</h2>
+                <div class="text-muted small">Fill in student identity and subject marks (0&ndash;100)</div>
+            </div>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary rounded-3"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#createStudentPanel"
+                    aria-label="Close add student panel">
+                Close
+            </button>
+        </div>
+        <div class="p-4">
+            <form asp-controller="StudentMarks" asp-action="Create" asp-antiforgery="false" method="post">
+                @Html.AntiForgeryToken()
 
-                            <label asp-for="NewStudent.Subjects[i].MarksObtained" class="form-label fw-semibold mb-2">
-                                @subject.SubjectName
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="NewStudent.Subjects[i].MarksObtained"
-                                       type="number"
-                                       min="0"
-                                       max="100"
-                                       class="form-control"
-                                       aria-label="@subject.SubjectName marks" />
-                                <span class="input-group-text text-muted">/ @subject.MaxMarks</span>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert" role="alert"></div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-7">
+                        <label asp-for="NewStudent.StudentName" class="form-label fw-semibold"></label>
+                        <input asp-for="NewStudent.StudentName" class="form-control" placeholder="e.g. Ananya Desai" autocomplete="off" />
+                        <span asp-validation-for="NewStudent.StudentName" class="text-danger small d-block mt-1"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="NewStudent.RollNumber" class="form-label fw-semibold"></label>
+                        <input asp-for="NewStudent.RollNumber" class="form-control font-mono" placeholder="e.g. R104" autocomplete="off" />
+                        <span asp-validation-for="NewStudent.RollNumber" class="text-danger small d-block mt-1"></span>
+                    </div>
+                </div>
+
+                <div class="mb-2 d-flex justify-content-between align-items-center">
+                    <h3 class="h6 fw-bold text-uppercase text-muted mb-0">Subject-Wise Marks</h3>
+                    <span asp-validation-for="NewStudent.Subjects" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    @for (var i = 0; i < Model.NewStudent.Subjects.Count; i++)
+                    {
+                        var subject = Model.NewStudent.Subjects[i];
+                        <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="subject-input-tile h-100">
+                                <input type="hidden" asp-for="NewStudent.Subjects[i].SubjectName" />
+                                <input type="hidden" asp-for="NewStudent.Subjects[i].MaxMarks" />
+
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label asp-for="NewStudent.Subjects[i].MarksObtained" class="form-label fw-semibold mb-0">
+                                        @subject.SubjectName
+                                    </label>
+                                    <span class="subject-badge-mini js-subject-indicator bg-danger-subtle text-danger">&lt; 35</span>
+                                </div>
+                                <div class="input-group">
+                                    <input asp-for="NewStudent.Subjects[i].MarksObtained"
+                                           type="number"
+                                           min="0"
+                                           max="100"
+                                           data-max-marks="@subject.MaxMarks"
+                                           class="form-control font-mono js-mark-input"
+                                           aria-label="@subject.SubjectName marks" />
+                                    <span class="input-group-text text-muted font-mono">/ @subject.MaxMarks</span>
+                                </div>
+                                <span asp-validation-for="NewStudent.Subjects[i].MarksObtained" class="text-danger small d-block mt-1"></span>
                             </div>
-                            <span asp-validation-for="NewStudent.Subjects[i].MarksObtained" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    }
+                </div>
+
+                <div class="live-preview-bar js-live-preview d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div class="d-flex flex-wrap align-items-center gap-4">
+                        <div>
+                            <div class="text-muted small fw-semibold text-uppercase">Preview Total</div>
+                            <div class="fw-bold font-mono fs-5 js-preview-total">0 / 500</div>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-semibold text-uppercase">Percentage</div>
+                            <div class="fw-bold font-mono fs-5 text-primary js-preview-percentage">0.00%</div>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-semibold text-uppercase">Projected Result</div>
+                            <div class="mt-1">
+                                <span class="status-badge status-badge-fail js-preview-status"><span class="status-dot"></span>Fail</span>
+                            </div>
                         </div>
                     </div>
-                }
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="reset" class="btn btn-outline-secondary rounded-3">Reset</button>
+                        <button type="submit" class="btn btn-brand">Save Student Result</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="surface-card overflow-hidden">
+    <div class="p-3 p-md-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Student Academic Records</h2>
+            <div class="text-muted small" id="visibleRecordCount">@totalStudents of @totalStudents shown</div>
+        </div>
+
+        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2">
+            <div class="position-relative">
+                <input id="studentSearchInput"
+                       type="search"
+                       class="form-control form-control-sm ps-4"
+                       style="min-width: 220px;"
+                       placeholder="Search name or roll no..."
+                       aria-label="Search students by name or roll number" />
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
             </div>
 
-            <div class="d-flex justify-content-end gap-2">
-                <button type="reset" class="btn btn-outline-secondary">Reset</button>
-                <button type="submit" class="btn btn-primary px-4">Save Student Result</button>
+            <div class="filter-pill-group" role="group" aria-label="Filter by status">
+                <button type="button" class="filter-pill-btn js-status-filter active" data-filter="all">All (@totalStudents)</button>
+                <button type="button" class="filter-pill-btn js-status-filter" data-filter="pass">Pass (@passedCount)</button>
+                <button type="button" class="filter-pill-btn js-status-filter" data-filter="fail">Fail (@failedCount)</button>
             </div>
-        </form>
+
+            <select id="studentSortSelect" class="form-select form-select-sm" style="width: auto;" aria-label="Sort students">
+                <option value="default">Sort: Default</option>
+                <option value="pct-desc">Sort: Highest %</option>
+                <option value="pct-asc">Sort: Lowest %</option>
+                <option value="name-asc">Sort: Name (A&ndash;Z)</option>
+                <option value="roll-asc">Sort: Roll No.</option>
+            </select>
+        </div>
+    </div>
+
+    @if (Model.Students.Count == 0)
+    {
+        <div class="p-5 text-center">
+            <div class="fw-semibold fs-5 mb-1">No student records yet</div>
+            <p class="text-muted mb-3">Add your first student record to start calculating subject totals and pass/fail outcomes.</p>
+            <button type="button"
+                    class="btn btn-brand"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#createStudentPanel">
+                + Add First Student
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table results-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="ps-4">Roll No.</th>
+                        <th scope="col">Student</th>
+                        @foreach (var subjectName in subjectColumns)
+                        {
+                            <th scope="col" class="text-center">@subjectName</th>
+                        }
+                        <th scope="col" class="text-center">Total</th>
+                        <th scope="col" class="text-center">Percentage</th>
+                        <th scope="col" class="text-center">Status</th>
+                        <th scope="col" class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsTableBody">
+                    @foreach (var student in Model.Students)
+                    {
+                        var isPass = string.Equals(student.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase);
+                        var initials = string.Concat(student.StudentName
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Take(2)
+                            .Select(part => char.ToUpperInvariant(part[0])));
+                        if (string.IsNullOrEmpty(initials)) initials = "ST";
+
+                        var subjectsJson = JsonSerializer.Serialize(student.Subjects);
+
+                        <tr class="js-student-row"
+                            data-id="@student.Id"
+                            data-name="@student.StudentName"
+                            data-roll="@student.RollNumber"
+                            data-percentage="@student.Percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-status="@student.ResultStatus">
+                            <td class="ps-4 text-nowrap">
+                                <span class="roll-chip">@student.RollNumber</span>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="student-avatar" aria-hidden="true">@initials</span>
+                                    <a asp-action="Details" asp-route-id="@student.Id" class="fw-semibold text-decoration-none text-dark">
+                                        @student.StudentName
+                                    </a>
+                                </div>
+                            </td>
+                            @foreach (var subjectName in subjectColumns)
+                            {
+                                var subjectMark = student.Subjects.FirstOrDefault(s =>
+                                    string.Equals(s.SubjectName, subjectName, StringComparison.OrdinalIgnoreCase));
+                                if (subjectMark is null)
+                                {
+                                    <td class="text-center text-muted">&mdash;</td>
+                                }
+                                else
+                                {
+                                    var belowSubjectPass = subjectMark.MarksObtained < AcademicResultService.MinimumSubjectPassMarks;
+                                    var highScore = subjectMark.MarksObtained >= 85;
+                                    <td class="text-center mark-cell">
+                                        @if (belowSubjectPass)
+                                        {
+                                            <span class="mark-pill-fail" title="Below passing mark (35)">@subjectMark.MarksObtained</span>
+                                        }
+                                        else if (highScore)
+                                        {
+                                            <span class="mark-pill-high">@subjectMark.MarksObtained</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@subjectMark.MarksObtained</span>
+                                        }
+                                    </td>
+                                }
+                            }
+                            <td class="text-center font-mono fw-semibold text-nowrap">
+                                @student.TotalMarksObtained <span class="text-muted fw-normal">/ @student.TotalMaxMarks</span>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <div class="font-mono fw-bold">@student.Percentage.ToString("F2")%</div>
+                                <div class="score-progress" aria-hidden="true">
+                                    <div class="h-100 @(isPass ? "score-progress-fill-pass" : "score-progress-fill-fail")"
+                                         style="width: @Math.Clamp(student.Percentage, 0, 100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                </div>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                @if (isPass)
+                                {
+                                    <span class="status-badge status-badge-pass"><span class="status-dot"></span>Pass</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-badge-fail"><span class="status-dot"></span>Fail</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <a asp-action="Details"
+                                       asp-route-id="@student.Id"
+                                       class="btn-row-action btn-row-view"
+                                       title="View Report Card"
+                                       aria-label="View report card for @student.StudentName">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                    </a>
+                                    <a asp-action="Edit"
+                                       asp-route-id="@student.Id"
+                                       class="btn-row-action btn-row-edit js-open-edit-modal"
+                                       data-id="@student.Id"
+                                       data-name="@student.StudentName"
+                                       data-roll="@student.RollNumber"
+                                       data-subjects="@subjectsJson"
+                                       title="Edit Student &amp; Marks"
+                                       aria-label="Edit marks for @student.StudentName">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                        </svg>
+                                    </a>
+                                    <button type="button"
+                                            class="btn-row-action btn-row-delete js-open-delete-modal"
+                                            data-id="@student.Id"
+                                            data-name="@student.StudentName"
+                                            data-roll="@student.RollNumber"
+                                            title="Delete Student"
+                                            aria-label="Delete @student.StudentName">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="3 6 5 6 21 6" />
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    <tr id="emptyFilterRow" class="d-none">
+                        <td colspan="@(subjectColumns.Count + 6)" class="text-center py-5 text-muted">
+                            No students match your current search or filter.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<!-- Quick Edit Student Modal -->
+<div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="editStudentForm" method="post" action="">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editStudentId" name="Id" value="" />
+
+                <div class="modal-header border-bottom px-4 py-3">
+                    <div>
+                        <h3 class="modal-title h5 fw-bold mb-0" id="editStudentModalLabel">Edit Student Marks</h3>
+                        <div class="text-muted small" id="editModalSubtitle"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold" for="editStudentName">Student Name</label>
+                            <input type="text"
+                                   id="editStudentName"
+                                   name="StudentName"
+                                   class="form-control"
+                                   required
+                                   minlength="2"
+                                   maxlength="100"
+                                   data-val="true"
+                                   data-val-required="Student name is required."
+                                   data-val-length="Student name must be between 2 and 100 characters."
+                                   data-val-length-min="2"
+                                   data-val-length-max="100" />
+                            <span class="text-danger small d-block mt-1 field-validation-valid" data-valmsg-for="StudentName" data-valmsg-replace="true"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold" for="editStudentRoll">Roll Number</label>
+                            <input type="text"
+                                   id="editStudentRoll"
+                                   name="RollNumber"
+                                   class="form-control font-mono"
+                                   required
+                                   maxlength="20"
+                                   data-val="true"
+                                   data-val-required="Roll number is required."
+                                   data-val-length="Roll number cannot exceed 20 characters."
+                                   data-val-length-max="20" />
+                            <span class="text-danger small d-block mt-1 field-validation-valid" data-valmsg-for="RollNumber" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+
+                    <h4 class="h6 fw-bold text-uppercase text-muted mb-2">Subject-Wise Marks (0 &ndash; 100)</h4>
+                    <div id="editSubjectsGrid" class="row g-3 mb-4"></div>
+
+                    <div class="live-preview-bar js-live-preview d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex flex-wrap align-items-center gap-4">
+                            <div>
+                                <div class="text-muted small fw-semibold text-uppercase">Updated Total</div>
+                                <div class="fw-bold font-mono fs-5 js-preview-total">—</div>
+                            </div>
+                            <div>
+                                <div class="text-muted small fw-semibold text-uppercase">Percentage</div>
+                                <div class="fw-bold font-mono fs-5 text-primary js-preview-percentage">—</div>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="status-badge status-badge-pass js-preview-status"><span class="status-dot"></span>Pass</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-brand">Update Student Record</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-        <h2 class="h5 fw-semibold mb-0">Student Academic Results</h2>
-        <span class="text-muted small">@totalStudents record@(totalStudents == 1 ? "" : "s")</span>
-    </div>
-    <div class="card-body p-0">
-        @if (Model.Students.Count == 0)
-        {
-            <div class="p-4 text-center text-muted">
-                No student records found. Use the form above to add a student.
-            </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col" class="ps-3">Roll No.</th>
-                            <th scope="col">Student Name</th>
-                            @foreach (var subjectName in subjectColumns)
-                            {
-                                <th scope="col" class="text-center">@subjectName</th>
-                            }
-                            <th scope="col" class="text-center">Total Score</th>
-                            <th scope="col" class="text-center">Percentage</th>
-                            <th scope="col" class="text-center pe-3">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var student in Model.Students)
-                        {
-                            var isPass = string.Equals(student.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase);
-                            <tr>
-                                <td class="ps-3 fw-semibold text-nowrap">@student.RollNumber</td>
-                                <td class="fw-medium text-nowrap">@student.StudentName</td>
-                                @foreach (var subjectName in subjectColumns)
-                                {
-                                    var subjectMark = student.Subjects.FirstOrDefault(s =>
-                                        string.Equals(s.SubjectName, subjectName, StringComparison.OrdinalIgnoreCase));
-                                    if (subjectMark is null)
-                                    {
-                                        <td class="text-center text-muted">&mdash;</td>
-                                    }
-                                    else
-                                    {
-                                        var belowSubjectPass = subjectMark.MarksObtained < 35;
-                                        <td class="text-center @(belowSubjectPass ? "text-danger fw-semibold" : "")">
-                                            @subjectMark.MarksObtained
-                                        </td>
-                                    }
-                                }
-                                <td class="text-center fw-semibold text-nowrap">
-                                    @student.TotalMarksObtained / @student.TotalMaxMarks
-                                </td>
-                                <td class="text-center fw-semibold text-nowrap">
-                                    @student.Percentage.ToString("F2")%
-                                </td>
-                                <td class="text-center pe-3">
-                                    @if (isPass)
-                                    {
-                                        <span class="badge rounded-pill bg-success px-3 py-2">Pass</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge rounded-pill bg-danger px-3 py-2">Fail</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteStudentModal" tabindex="-1" aria-labelledby="deleteStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="deleteStudentForm" method="post" action="">
+                @Html.AntiForgeryToken()
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h3 class="modal-title h5 fw-bold text-danger mb-0" id="deleteStudentModalLabel">Delete Student Record</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-1">Are you sure you want to permanently remove:</p>
+                    <div class="fw-bold fs-6 text-dark" id="deleteTargetLabel"></div>
+                    <p class="text-muted small mt-2 mb-0">This removes the student and all of their subject marks from the academic records.</p>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-3 fw-semibold px-4">Delete Record</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

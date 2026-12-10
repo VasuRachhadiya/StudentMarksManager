@@ -36,9 +36,14 @@ public sealed class AcademicResultService : IAcademicResultService
         return _repository.GetAll().ToList();
     }
 
-    public bool RollNumberExists(string rollNumber)
+    public StudentResultViewModel? GetStudentResultById(int id)
     {
-        return _repository.ExistsByRollNumber(rollNumber);
+        return _repository.GetById(id);
+    }
+
+    public bool RollNumberExists(string rollNumber, int? excludeId = null)
+    {
+        return _repository.ExistsByRollNumber(rollNumber, excludeId);
     }
 
     public StudentResultViewModel CalculateResult(StudentMarkEntryViewModel entry, int id = 0)
@@ -50,6 +55,22 @@ public sealed class AcademicResultService : IAcademicResultService
     {
         var calculated = CalculateResult(entry);
         return _repository.Add(calculated);
+    }
+
+    public StudentResultViewModel? UpdateStudentResult(int id, StudentMarkEntryViewModel entry)
+    {
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        var calculated = CalculateResult(entry, id);
+        return _repository.Update(calculated);
+    }
+
+    public bool DeleteStudentResult(int id)
+    {
+        return _repository.Delete(id);
     }
 
     public static InMemoryStudentMarksRepository CreateSeededInMemoryRepository()

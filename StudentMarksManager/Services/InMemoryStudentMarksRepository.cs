@@ -34,7 +34,21 @@ public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
         }
     }
 
-    public bool ExistsByRollNumber(string rollNumber)
+    public StudentResultViewModel? GetById(int id)
+    {
+        if (id <= 0)
+        {
+            return null;
+        }
+
+        lock (_syncLock)
+        {
+            var match = _records.FirstOrDefault(r => r.Id == id);
+            return match is null ? null : CloneResult(match);
+        }
+    }
+
+    public bool ExistsByRollNumber(string rollNumber, int? excludeId = null)
     {
         if (string.IsNullOrWhiteSpace(rollNumber))
         {
@@ -45,6 +59,7 @@ public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
         lock (_syncLock)
         {
             return _records.Any(r =>
+                (!excludeId.HasValue || r.Id != excludeId.Value) &&
                 string.Equals(r.RollNumber, normalized, StringComparison.OrdinalIgnoreCase));
         }
     }
@@ -72,6 +87,63 @@ public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
             _records.Add(stored);
 
             return CloneResult(stored);
+        }
+    }
+
+    public StudentResultViewModel? Update(StudentResultViewModel calculatedResult)
+    {
+        ArgumentNullException.ThrowIfNull(calculatedResult);
+
+        if (calculatedResult.Id <= 0)
+        {
+            return null;
+        }
+
+        var normalizedRoll = calculatedResult.RollNumber.Trim();
+
+        lock (_syncLock)
+        {
+            var index = _records.FindIndex(r => r.Id == calculatedResult.Id);
+            if (index < 0)
+            {
+                return null;
+            }
+
+            if (_records.Any(r =>
+                r.Id != calculatedResult.Id &&
+                string.Equals(r.RollNumber, normalizedRoll, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException(
+                    $"A student with roll number '{normalizedRoll}' already exists.");
+            }
+
+            var updated = CloneResult(calculatedResult);
+            updated.Id = calculatedResult.Id;
+            updated.RollNumber = normalizedRoll;
+            updated.StudentName = updated.StudentName.Trim();
+            _records[index] = updated;
+
+            return CloneResult(updated);
+        }
+    }
+
+    public bool Delete(int id)
+    {
+        if (id <= 0)
+        {
+            return false;
+        }
+
+        lock (_syncLock)
+        {
+            var index = _records.FindIndex(r => r.Id == id);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _records.RemoveAt(index);
+            return true;
         }
     }
 

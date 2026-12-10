@@ -9,7 +9,13 @@ public interface IStudentMarksRepository
 {
     IReadOnlyList<StudentResultViewModel> GetAll();
 
-    bool ExistsByRollNumber(string rollNumber);
+    StudentResultViewModel? GetById(int id);
+
+    bool ExistsByRollNumber(string rollNumber, int? excludeId = null);
 
     StudentResultViewModel Add(StudentResultViewModel calculatedResult);
+
+    StudentResultViewModel? Update(StudentResultViewModel calculatedResult);
+
+    bool Delete(int id);
 }

@@ -1,0 +1,103 @@
+@model StudentEditViewModel
+@{
+    ViewData["Title"] = $"Edit Marks — {Model.StudentName}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Edit Student Marks</h1>
+        <p class="text-muted mb-0">Update student details or subject scores. Totals, percentage, and Pass/Fail status recalculate automatically.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary rounded-3">Back to Dashboard</a>
+</div>
+
+<div class="surface-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom bg-light-subtle d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Record #@Model.Id</span>
+        <span class="roll-chip">@Model.RollNumber</span>
+    </div>
+    <div class="p-4">
+        <form asp-controller="StudentMarks" asp-action="Edit" asp-route-id="@Model.Id" asp-antiforgery="false" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert" role="alert"></div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-7">
+                    <label asp-for="StudentName" class="form-label fw-semibold"></label>
+                    <input asp-for="StudentName" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="StudentName" class="text-danger small d-block mt-1"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="RollNumber" class="form-label fw-semibold"></label>
+                    <input asp-for="RollNumber" class="form-control font-mono" autocomplete="off" />
+                    <span asp-validation-for="RollNumber" class="text-danger small d-block mt-1"></span>
+                </div>
+            </div>
+
+            <div class="mb-2 d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold text-uppercase text-muted mb-0">Subject-Wise Marks (0 &ndash; 100)</h2>
+                <span asp-validation-for="Subjects" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                @for (var i = 0; i < Model.Subjects.Count; i++)
+                {
+                    var subject = Model.Subjects[i];
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="subject-input-tile h-100">
+                            <input type="hidden" asp-for="Subjects[i].SubjectName" />
+                            <input type="hidden" asp-for="Subjects[i].MaxMarks" />
+
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label asp-for="Subjects[i].MarksObtained" class="form-label fw-semibold mb-0">
+                                    @subject.SubjectName
+                                </label>
+                                <span class="subject-badge-mini js-subject-indicator bg-success-subtle text-success">OK</span>
+                            </div>
+                            <div class="input-group">
+                                <input asp-for="Subjects[i].MarksObtained"
+                                       type="number"
+                                       min="0"
+                                       max="100"
+                                       data-max-marks="@subject.MaxMarks"
+                                       class="form-control font-mono js-mark-input"
+                                       aria-label="@subject.SubjectName marks" />
+                                <span class="input-group-text text-muted font-mono">/ @subject.MaxMarks</span>
+                            </div>
+                            <span asp-validation-for="Subjects[i].MarksObtained" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="live-preview-bar js-live-preview d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-4">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Updated Total</div>
+                        <div class="fw-bold font-mono fs-5 js-preview-total">—</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Percentage</div>
+                        <div class="fw-bold font-mono fs-5 text-primary js-preview-percentage">—</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Projected Result</div>
+                        <div class="mt-1">
+                            <span class="status-badge status-badge-pass js-preview-status"><span class="status-dot"></span>Pass</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary rounded-3">Cancel</a>
+                    <button type="submit" class="btn btn-brand">Save Changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

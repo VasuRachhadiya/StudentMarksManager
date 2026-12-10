@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using StudentMarksManager.Services;
 
@@ -13,6 +14,19 @@ if (!string.IsNullOrWhiteSpace(port))
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<IStudentMarksRepository>(_ => AcademicResultService.CreateSeededInMemoryRepository());
 builder.Services.AddScoped<IAcademicResultService, AcademicResultService>();
+
+var dataProtectionBuilder = builder.Services.AddDataProtection()
+    .SetApplicationName("StudentMarksManager");
+
+var dataProtectionKeyXml = Environment.GetEnvironmentVariable("DATA_PROTECTION_KEY_XML");
+if (!string.IsNullOrWhiteSpace(dataProtectionKeyXml))
+{
+    dataProtectionBuilder.AddKeyManagementOptions(options =>
+    {
+        options.XmlRepository = new EnvironmentXmlRepository(dataProtectionKeyXml);
+        options.AutoGenerateKeys = false;
+    });
+}
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

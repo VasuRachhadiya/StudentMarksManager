@@ -5,7 +5,7 @@ using StudentMarksManager.Services;
 namespace StudentMarksManager.Controllers;
 
 /// <summary>
-/// Handles displaying and adding student subject-wise academic marks records.
+/// Handles listing, creating, viewing, editing, and deleting student subject-wise academic marks records.
 /// </summary>
 public class StudentMarksController : Controller
 {
@@ -31,6 +31,18 @@ public class StudentMarksController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public IActionResult Details(int id)
+    {
+        var student = _academicResultService.GetStudentResultById(id);
+        if (student is null)
+        {
+            return NotFound();
+        }
+
+        return View(student);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(StudentAcademicPageViewModel model)
@@ -38,17 +50,11 @@ public class StudentMarksController : Controller
         model ??= new StudentAcademicPageViewModel();
         model.NewStudent ??= new StudentMarkEntryViewModel();
 
-        ValidateEntryRules(model.NewStudent);
+        ValidateEntryRules(model.NewStudent, "NewStudent");
 
         if (!ModelState.IsValid)
         {
-            if (model.NewStudent.Subjects is null || model.NewStudent.Subjects.Count == 0)
-            {
-                model.NewStudent.Subjects = StudentMarkEntryViewModel.CreateDefaultSubjects();
-            }
-
-            model.Students = _academicResultService.GetAllStudentResults();
-            return View("Index", model);
+            return InvalidCreateView(model);
         }
 
         try
@@ -69,31 +75,147 @@ public class StudentMarksController : Controller
             ModelState.AddModelError(string.Empty, ex.Message);
         }
 
+        return InvalidCreateView(model);
+    }
+
+    [HttpGet]
+    public IActionResult Edit(int id)
+    {
+        var student = _academicResultService.GetStudentResultById(id);
+        if (student is null)
+        {
+            return NotFound();
+        }
+
+        return View(StudentEditViewModel.FromResult(student));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit(int id, StudentEditViewModel model)
+    {
+        if (model is null || id != model.Id)
+        {
+            return BadRequest();
+        }
+
+        ValidateEntryRules(model, string.Empty, excludeId: id);
+
+        if (!ModelState.IsValid)
+        {
+            EnsureSubjectsForEdit(model, id);
+            return View("Edit", model);
+        }
+
+        try
+        {
+            var updated = _academicResultService.UpdateStudentResult(id, model);
+            if (updated is null)
+            {
+                return NotFound();
+            }
+
+            TempData["SuccessMessage"] =
+                $"Updated record for {updated.StudentName} (Roll No: {updated.RollNumber}) — " +
+                $"{updated.TotalMarksObtained}/{updated.TotalMaxMarks} ({updated.Percentage:F2}%), Status: {updated.ResultStatus}.";
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(nameof(StudentEditViewModel.RollNumber), ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+        }
+
+        EnsureSubjectsForEdit(model, id);
+        return View("Edit", model);
+    }
+
+    [HttpGet]
+    public IActionResult Delete(int id)
+    {
+        var student = _academicResultService.GetStudentResultById(id);
+        if (student is null)
+        {
+            return NotFound();
+        }
+
+        return View(student);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteConfirmed(int id)
+    {
+        var existing = _academicResultService.GetStudentResultById(id);
+        var deleted = _academicResultService.DeleteStudentResult(id);
+
+        if (!deleted)
+        {
+            TempData["ErrorMessage"] = $"Student record #{id} was not found or has already been removed.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["SuccessMessage"] =
+            $"Deleted record for {existing?.StudentName ?? "student"} (Roll No: {existing?.RollNumber ?? id.ToString()}).";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private IActionResult InvalidCreateView(StudentAcademicPageViewModel model)
+    {
+        if (model.NewStudent.Subjects is null || model.NewStudent.Subjects.Count == 0)
+        {
+            model.NewStudent.Subjects = StudentMarkEntryViewModel.CreateDefaultSubjects();
+        }
+
         model.Students = _academicResultService.GetAllStudentResults();
+        ViewData["OpenCreateForm"] = true;
         return View("Index", model);
     }
 
-    private void ValidateEntryRules(StudentMarkEntryViewModel entry)
+    private void EnsureSubjectsForEdit(StudentEditViewModel model, int id)
     {
+        if (model.Subjects is { Count: > 0 })
+        {
+            return;
+        }
+
+        var existing = _academicResultService.GetStudentResultById(id);
+        model.Subjects = existing is not null
+            ? StudentEditViewModel.FromResult(existing).Subjects
+            : StudentMarkEntryViewModel.CreateDefaultSubjects();
+    }
+
+    private void ValidateEntryRules(
+        StudentMarkEntryViewModel entry,
+        string prefix,
+        int? excludeId = null)
+    {
+        static string FieldKey(string p, string name) => string.IsNullOrEmpty(p) ? name : $"{p}.{name}";
+
         if (!string.IsNullOrWhiteSpace(entry.StudentName) && entry.StudentName.Trim().Length < 2)
         {
             ModelState.AddModelError(
-                "NewStudent.StudentName",
+                FieldKey(prefix, nameof(StudentMarkEntryViewModel.StudentName)),
                 "Student name must be at least 2 characters.");
         }
 
         if (!string.IsNullOrWhiteSpace(entry.RollNumber) &&
-            _academicResultService.RollNumberExists(entry.RollNumber))
+            _academicResultService.RollNumberExists(entry.RollNumber, excludeId))
         {
             ModelState.AddModelError(
-                "NewStudent.RollNumber",
+                FieldKey(prefix, nameof(StudentMarkEntryViewModel.RollNumber)),
                 $"Roll number '{entry.RollNumber.Trim()}' already exists.");
         }
 
         if (entry.Subjects is null || entry.Subjects.Count == 0)
         {
             ModelState.AddModelError(
-                "NewStudent.Subjects",
+                FieldKey(prefix, nameof(StudentMarkEntryViewModel.Subjects)),
                 "At least one subject mark entry is required.");
             return;
         }
@@ -103,20 +225,20 @@ public class StudentMarksController : Controller
             var subject = entry.Subjects[i];
             if (subject is null)
             {
-                ModelState.AddModelError($"NewStudent.Subjects[{i}]", "Subject entry cannot be empty.");
+                ModelState.AddModelError(FieldKey(prefix, $"Subjects[{i}]"), "Subject entry cannot be empty.");
                 continue;
             }
 
             if (subject.MarksObtained is < AcademicResultService.MinAllowedMark or > AcademicResultService.MaxAllowedMark)
             {
                 ModelState.AddModelError(
-                    $"NewStudent.Subjects[{i}].MarksObtained",
+                    FieldKey(prefix, $"Subjects[{i}].MarksObtained"),
                     "Marks must be between 0 and 100.");
             }
             else if (subject.MarksObtained > subject.MaxMarks)
             {
                 ModelState.AddModelError(
-                    $"NewStudent.Subjects[{i}].MarksObtained",
+                    FieldKey(prefix, $"Subjects[{i}].MarksObtained"),
                     $"Marks obtained cannot exceed maximum marks ({subject.MaxMarks}).");
             }
         }

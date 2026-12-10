@@ -1,4 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.DependencyInjection;
 using StudentMarksManager.Models.ViewModels;
 using StudentMarksManager.Services;
 
@@ -174,5 +177,126 @@ public class AcademicResultServiceTests
 
         var duplicate = CreateEntry("Another Name", " r300 ", 60, 60, 60, 60, 60);
         Assert.Throws<InvalidOperationException>(() => service.AddStudentResult(duplicate));
+    }
+
+    [Fact]
+    public void GetStudentResultById_ReturnsRecordOrNull()
+    {
+        var service = new AcademicResultService();
+        var first = service.GetAllStudentResults().First();
+
+        var found = service.GetStudentResultById(first.Id);
+        Assert.NotNull(found);
+        Assert.Equal(first.RollNumber, found.RollNumber);
+
+        Assert.Null(service.GetStudentResultById(9999));
+        Assert.Null(service.GetStudentResultById(0));
+    }
+
+    [Fact]
+    public void UpdateStudentResult_RecalculatesTotalsStatusAndAllowsOwnRollNumber()
+    {
+        var service = new AcademicResultService();
+        // Rohan Verma (R103) is seeded with Science=28 (Fail). Update Science to 78 -> should become Pass.
+        var failingSeed = service.GetAllStudentResults().First(s => s.ResultStatus == "Fail");
+
+        var updatedEntry = CreateEntry(
+            $"{failingSeed.StudentName} Updated",
+            failingSeed.RollNumber,
+            75, 78, 62, 58, 70);
+
+        var updated = service.UpdateStudentResult(failingSeed.Id, updatedEntry);
+
+        Assert.NotNull(updated);
+        Assert.Equal(failingSeed.Id, updated.Id);
+        Assert.Equal(343, updated.TotalMarksObtained);
+        Assert.Equal(68.60m, updated.Percentage);
+        Assert.Equal("Pass", updated.ResultStatus);
+
+        var persisted = service.GetStudentResultById(failingSeed.Id);
+        Assert.NotNull(persisted);
+        Assert.Equal("Pass", persisted.ResultStatus);
+        Assert.Equal($"{failingSeed.StudentName} Updated", persisted.StudentName);
+    }
+
+    [Fact]
+    public void UpdateStudentResult_RejectsDuplicateRollNumberOfAnotherStudentAndHandlesMissingId()
+    {
+        var service = new AcademicResultService();
+        var all = service.GetAllStudentResults();
+        var first = all[0];
+        var second = all[1];
+
+        var conflictingUpdate = CreateEntry(first.StudentName, second.RollNumber.ToLowerInvariant(), 80, 80, 80, 80, 80);
+        Assert.Throws<InvalidOperationException>(() => service.UpdateStudentResult(first.Id, conflictingUpdate));
+
+        var missingUpdate = CreateEntry("Ghost Student", "R999", 80, 80, 80, 80, 80);
+        Assert.Null(service.UpdateStudentResult(9999, missingUpdate));
+    }
+
+    [Fact]
+    public void DeleteStudentResult_RemovesRecordAndReturnsFalseWhenMissing()
+    {
+        var service = new AcademicResultService();
+        var initialCount = service.GetAllStudentResults().Count;
+        var target = service.GetAllStudentResults().First();
+
+        Assert.True(service.DeleteStudentResult(target.Id));
+        Assert.Equal(initialCount - 1, service.GetAllStudentResults().Count);
+        Assert.Null(service.GetStudentResultById(target.Id));
+        Assert.False(service.RollNumberExists(target.RollNumber));
+
+        Assert.False(service.DeleteStudentResult(target.Id));
+        Assert.False(service.DeleteStudentResult(9999));
+    }
+
+    [Fact]
+    public void EnvironmentXmlRepository_SharesDataProtectionKeysAcrossSeparateInstances()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"dp-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var generatorServices = new ServiceCollection();
+            generatorServices.AddDataProtection()
+                .SetApplicationName("StudentMarksManager")
+                .PersistKeysToFileSystem(new DirectoryInfo(tempDir));
+            using var generatorProvider = generatorServices.BuildServiceProvider();
+            var generatorProtector = generatorProvider.GetDataProtector("TestPurpose");
+            _ = generatorProtector.Protect("warmup");
+
+            var keyFile = Directory.GetFiles(tempDir, "key-*.xml").Single();
+            var keyXml = File.ReadAllText(keyFile);
+
+            var instance1 = new ServiceCollection();
+            instance1.AddDataProtection()
+                .SetApplicationName("StudentMarksManager")
+                .AddKeyManagementOptions(opts =>
+                {
+                    opts.XmlRepository = new EnvironmentXmlRepository(keyXml);
+                    opts.AutoGenerateKeys = false;
+                });
+
+            var instance2 = new ServiceCollection();
+            instance2.AddDataProtection()
+                .SetApplicationName("StudentMarksManager")
+                .AddKeyManagementOptions(opts =>
+                {
+                    opts.XmlRepository = new EnvironmentXmlRepository(keyXml);
+                    opts.AutoGenerateKeys = false;
+                });
+
+            using var sp1 = instance1.BuildServiceProvider();
+            using var sp2 = instance2.BuildServiceProvider();
+
+            var cipherText = sp1.GetDataProtector("Antiforgery").Protect("secret-token-value");
+            var plainText = sp2.GetDataProtector("Antiforgery").Unprotect(cipherText);
+
+            Assert.Equal("secret-token-value", plainText);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
     }
 }

@@ -9,9 +9,15 @@ public interface IAcademicResultService
 {
     List<StudentResultViewModel> GetAllStudentResults();
 
-    bool RollNumberExists(string rollNumber);
+    StudentResultViewModel? GetStudentResultById(int id);
+
+    bool RollNumberExists(string rollNumber, int? excludeId = null);
 
     StudentResultViewModel CalculateResult(StudentMarkEntryViewModel entry, int id = 0);
 
     StudentResultViewModel AddStudentResult(StudentMarkEntryViewModel entry);
+
+    StudentResultViewModel? UpdateStudentResult(int id, StudentMarkEntryViewModel entry);
+
+    bool DeleteStudentResult(int id);
 }
