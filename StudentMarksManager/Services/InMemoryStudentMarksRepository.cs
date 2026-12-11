@@ -1,9 +1,10 @@
+using System.Globalization;
 using StudentMarksManager.Models.ViewModels;
 
 namespace StudentMarksManager.Services;
 
 /// <summary>
-/// Thread-safe in-memory repository pre-seeded with sample student records.
+/// Thread-safe in-memory repository pre-seeded with sample student records and ordered sequentially by roll number.
 /// </summary>
 public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
 {
@@ -30,7 +31,10 @@ public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
     {
         lock (_syncLock)
         {
-            return _records.Select(CloneResult).ToList();
+            return _records
+                .OrderBy(r => r, RollNumberComparer.Instance)
+                .Select(CloneResult)
+                .ToList();
         }
     }
 
@@ -167,5 +171,36 @@ public sealed class InMemoryStudentMarksRepository : IStudentMarksRepository
                 })
                 .ToList()
         };
+    }
+
+    private sealed class RollNumberComparer : IComparer<StudentResultViewModel>
+    {
+        public static RollNumberComparer Instance { get; } = new();
+
+        public int Compare(StudentResultViewModel? x, StudentResultViewModel? y)
+        {
+            if (ReferenceEquals(x, y)) return 0;
+            if (x is null) return -1;
+            if (y is null) return 1;
+
+            var rollX = (x.RollNumber ?? string.Empty).Trim();
+            var rollY = (y.RollNumber ?? string.Empty).Trim();
+
+            var isNumX = long.TryParse(rollX, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numX);
+            var isNumY = long.TryParse(rollY, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numY);
+
+            if (isNumX && isNumY)
+            {
+                var numCmp = numX.CompareTo(numY);
+                if (numCmp != 0) return numCmp;
+            }
+            else if (isNumX != isNumY)
+            {
+                return isNumX ? -1 : 1;
+            }
+
+            var textCmp = StringComparer.OrdinalIgnoreCase.Compare(rollX, rollY);
+            return textCmp != 0 ? textCmp : x.Id.CompareTo(y.Id);
+        }
     }
 }

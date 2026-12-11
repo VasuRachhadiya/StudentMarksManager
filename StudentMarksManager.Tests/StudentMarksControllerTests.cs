@@ -51,27 +51,37 @@ public class StudentMarksControllerTests
     }
 
     [Fact]
+    public void Create_Get_ReturnsViewWithFiveDefaultSubjects()
+    {
+        var service = new AcademicResultService();
+        var controller = CreateController(service);
+
+        var actionResult = controller.Create();
+
+        var viewResult = Assert.IsType<ViewResult>(actionResult);
+        var model = Assert.IsType<StudentMarkEntryViewModel>(viewResult.Model);
+        Assert.Equal(5, model.Subjects.Count);
+    }
+
+    [Fact]
     public void Create_WithValidEntry_SavesRecordSetsTempDataAndRedirectsToIndex()
     {
         var service = new AcademicResultService();
         var controller = CreateController(service);
         var initialCount = service.GetAllStudentResults().Count;
 
-        var model = new StudentAcademicPageViewModel
+        var model = new StudentMarkEntryViewModel
         {
-            NewStudent = new StudentMarkEntryViewModel
-            {
-                StudentName = "Divya Joshi",
-                RollNumber = "R901",
-                Subjects =
-                [
-                    new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 82, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = 79, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "English", MarksObtained = 88, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "History", MarksObtained = 74, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "Computer Science", MarksObtained = 91, MaxMarks = 100 }
-                ]
-            }
+            StudentName = "Divya Joshi",
+            RollNumber = "4",
+            Subjects =
+            [
+                new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 82, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = 79, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "English", MarksObtained = 88, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "History", MarksObtained = 74, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "Computer Science", MarksObtained = 91, MaxMarks = 100 }
+            ]
         };
 
         var actionResult = controller.Create(model);
@@ -83,68 +93,61 @@ public class StudentMarksControllerTests
     }
 
     [Fact]
-    public void Create_WithDuplicateRollNumber_ReturnsIndexViewWithModelErrorAndPreservedStudents()
+    public void Create_WithDuplicateRollNumber_ReturnsCreateViewWithModelError()
     {
         var service = new AcademicResultService();
         var controller = CreateController(service);
         var existingRoll = service.GetAllStudentResults().First().RollNumber;
 
-        var model = new StudentAcademicPageViewModel
+        var model = new StudentMarkEntryViewModel
         {
-            NewStudent = new StudentMarkEntryViewModel
-            {
-                StudentName = "Duplicate Student",
-                RollNumber = existingRoll.ToLowerInvariant(),
-                Subjects =
-                [
-                    new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 70, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = 70, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "English", MarksObtained = 70, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "History", MarksObtained = 70, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "Computer Science", MarksObtained = 70, MaxMarks = 100 }
-                ]
-            }
+            StudentName = "Duplicate Student",
+            RollNumber = existingRoll.ToLowerInvariant(),
+            Subjects =
+            [
+                new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 70, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = 70, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "English", MarksObtained = 70, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "History", MarksObtained = 70, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "Computer Science", MarksObtained = 70, MaxMarks = 100 }
+            ]
         };
 
         var actionResult = controller.Create(model);
 
         var viewResult = Assert.IsType<ViewResult>(actionResult);
-        Assert.Equal("Index", viewResult.ViewName);
+        Assert.Equal("Create", viewResult.ViewName);
         Assert.False(controller.ModelState.IsValid);
-        Assert.True(controller.ModelState.ContainsKey("NewStudent.RollNumber"));
+        Assert.True(controller.ModelState.ContainsKey("RollNumber"));
 
-        var returnedModel = Assert.IsType<StudentAcademicPageViewModel>(viewResult.Model);
-        Assert.NotEmpty(returnedModel.Students);
-        Assert.Equal("Duplicate Student", returnedModel.NewStudent.StudentName);
+        var returnedModel = Assert.IsType<StudentMarkEntryViewModel>(viewResult.Model);
+        Assert.Equal("Duplicate Student", returnedModel.StudentName);
     }
 
     [Fact]
-    public void Create_WithOutOfRangeMarks_ReturnsIndexViewWithValidationError()
+    public void Create_WithOutOfRangeMarks_ReturnsCreateViewWithValidationError()
     {
         var service = new AcademicResultService();
         var controller = CreateController(service);
 
-        var model = new StudentAcademicPageViewModel
+        var model = new StudentMarkEntryViewModel
         {
-            NewStudent = new StudentMarkEntryViewModel
-            {
-                StudentName = "Bad Marks",
-                RollNumber = "R999",
-                Subjects =
-                [
-                    new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 105, MaxMarks = 100 },
-                    new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = -5, MaxMarks = 100 }
-                ]
-            }
+            StudentName = "Bad Marks",
+            RollNumber = "99",
+            Subjects =
+            [
+                new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 105, MaxMarks = 100 },
+                new SubjectMarkViewModel { SubjectName = "Science", MarksObtained = -5, MaxMarks = 100 }
+            ]
         };
 
         var actionResult = controller.Create(model);
 
         var viewResult = Assert.IsType<ViewResult>(actionResult);
-        Assert.Equal("Index", viewResult.ViewName);
+        Assert.Equal("Create", viewResult.ViewName);
         Assert.False(controller.ModelState.IsValid);
-        Assert.True(controller.ModelState.ContainsKey("NewStudent.Subjects[0].MarksObtained"));
-        Assert.True(controller.ModelState.ContainsKey("NewStudent.Subjects[1].MarksObtained"));
+        Assert.True(controller.ModelState.ContainsKey("Subjects[0].MarksObtained"));
+        Assert.True(controller.ModelState.ContainsKey("Subjects[1].MarksObtained"));
     }
 
     [Fact]

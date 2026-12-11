@@ -80,7 +80,7 @@ public sealed class AcademicResultService : IAcademicResultService
             new StudentMarkEntryViewModel
             {
                 StudentName = "Aarav Sharma",
-                RollNumber = "R101",
+                RollNumber = "1",
                 Subjects =
                 [
                     new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 88, MaxMarks = 100 },
@@ -93,7 +93,7 @@ public sealed class AcademicResultService : IAcademicResultService
             new StudentMarkEntryViewModel
             {
                 StudentName = "Priya Patel",
-                RollNumber = "R102",
+                RollNumber = "2",
                 Subjects =
                 [
                     new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 76, MaxMarks = 100 },
@@ -106,7 +106,7 @@ public sealed class AcademicResultService : IAcademicResultService
             new StudentMarkEntryViewModel
             {
                 StudentName = "Rohan Verma",
-                RollNumber = "R103",
+                RollNumber = "3",
                 Subjects =
                 [
                     new SubjectMarkViewModel { SubjectName = "Mathematics", MarksObtained = 75, MaxMarks = 100 },

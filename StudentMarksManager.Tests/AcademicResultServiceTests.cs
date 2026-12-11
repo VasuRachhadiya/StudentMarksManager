@@ -183,7 +183,10 @@ public class AcademicResultServiceTests
     public void GetStudentResultById_ReturnsRecordOrNull()
     {
         var service = new AcademicResultService();
-        var first = service.GetAllStudentResults().First();
+        var all = service.GetAllStudentResults();
+        Assert.Equal(["1", "2", "3"], all.Select(s => s.RollNumber).ToArray());
+
+        var first = all.First();
 
         var found = service.GetStudentResultById(first.Id);
         Assert.NotNull(found);
@@ -191,6 +194,21 @@ public class AcademicResultServiceTests
 
         Assert.Null(service.GetStudentResultById(9999));
         Assert.Null(service.GetStudentResultById(0));
+    }
+
+    [Fact]
+    public void GetAllStudentResults_OrdersSequentiallyByNumericRollNumber()
+    {
+        var repo = new InMemoryStudentMarksRepository();
+        var service = new AcademicResultService(repo);
+
+        service.AddStudentResult(CreateEntry("Second Student", "2", 80, 80, 80, 80, 80));
+        service.AddStudentResult(CreateEntry("First Student", "1", 75, 75, 75, 75, 75));
+        service.AddStudentResult(CreateEntry("Tenth Student", "10", 90, 90, 90, 90, 90));
+        service.AddStudentResult(CreateEntry("Third Student", "3", 65, 65, 65, 65, 65));
+
+        var orderedRolls = service.GetAllStudentResults().Select(s => s.RollNumber).ToArray();
+        Assert.Equal(["1", "2", "3", "10"], orderedRolls);
     }
 
     [Fact]

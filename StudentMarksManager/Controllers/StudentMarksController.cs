@@ -43,23 +43,34 @@ public class StudentMarksController : Controller
         return View(student);
     }
 
+    [HttpGet]
+    public IActionResult Create()
+    {
+        var model = new StudentMarkEntryViewModel
+        {
+            Subjects = StudentMarkEntryViewModel.CreateDefaultSubjects()
+        };
+
+        return View(model);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(StudentAcademicPageViewModel model)
+    public IActionResult Create(StudentMarkEntryViewModel model)
     {
-        model ??= new StudentAcademicPageViewModel();
-        model.NewStudent ??= new StudentMarkEntryViewModel();
+        model ??= new StudentMarkEntryViewModel();
 
-        ValidateEntryRules(model.NewStudent, "NewStudent");
+        ValidateEntryRules(model, string.Empty);
 
         if (!ModelState.IsValid)
         {
-            return InvalidCreateView(model);
+            EnsureSubjectsForEntry(model);
+            return View("Create", model);
         }
 
         try
         {
-            var created = _academicResultService.AddStudentResult(model.NewStudent);
+            var created = _academicResultService.AddStudentResult(model);
             TempData["SuccessMessage"] =
                 $"Record saved for {created.StudentName} (Roll No: {created.RollNumber}) — " +
                 $"{created.TotalMarksObtained}/{created.TotalMaxMarks} ({created.Percentage:F2}%), Status: {created.ResultStatus}.";
@@ -68,14 +79,15 @@ public class StudentMarksController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            ModelState.AddModelError("NewStudent.RollNumber", ex.Message);
+            ModelState.AddModelError(nameof(StudentMarkEntryViewModel.RollNumber), ex.Message);
         }
         catch (ArgumentException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
         }
 
-        return InvalidCreateView(model);
+        EnsureSubjectsForEntry(model);
+        return View("Create", model);
     }
 
     [HttpGet]
@@ -165,16 +177,12 @@ public class StudentMarksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private IActionResult InvalidCreateView(StudentAcademicPageViewModel model)
+    private static void EnsureSubjectsForEntry(StudentMarkEntryViewModel model)
     {
-        if (model.NewStudent.Subjects is null || model.NewStudent.Subjects.Count == 0)
+        if (model.Subjects is null || model.Subjects.Count == 0)
         {
-            model.NewStudent.Subjects = StudentMarkEntryViewModel.CreateDefaultSubjects();
+            model.Subjects = StudentMarkEntryViewModel.CreateDefaultSubjects();
         }
-
-        model.Students = _academicResultService.GetAllStudentResults();
-        ViewData["OpenCreateForm"] = true;
-        return View("Index", model);
     }
 
     private void EnsureSubjectsForEdit(StudentEditViewModel model, int id)

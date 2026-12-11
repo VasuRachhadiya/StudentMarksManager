@@ -4,6 +4,21 @@
     const PASS_SUBJECT_THRESHOLD = 35;
     const PASS_OVERALL_THRESHOLD = 40;
 
+    function compareRollNumbers(a, b) {
+        const rollA = String(a || "").trim();
+        const rollB = String(b || "").trim();
+        const isNumA = /^\d+$/.test(rollA);
+        const isNumB = /^\d+$/.test(rollB);
+
+        if (isNumA && isNumB) {
+            return Number(rollA) - Number(rollB);
+        }
+        if (isNumA !== isNumB) {
+            return isNumA ? -1 : 1;
+        }
+        return rollA.localeCompare(rollB, undefined, { numeric: true, sensitivity: "base" });
+    }
+
     function updateLivePreview(container) {
         if (!container) return;
 
@@ -72,7 +87,7 @@
         if (totalEl) totalEl.textContent = `${totalObtained} / ${totalMax}`;
         if (pctEl) pctEl.textContent = `${pct.toFixed(2)}%`;
         if (statusEl) {
-            statusEl.innerHTML = `<span class="status-dot"></span>${isPass ? "Pass" : "Fail"}`;
+            statusEl.textContent = isPass ? "Pass" : "Fail";
             statusEl.className = `status-badge js-preview-status ${isPass ? "status-badge-pass" : "status-badge-fail"}`;
         }
     }
@@ -95,6 +110,9 @@
         root.querySelectorAll("form").forEach((form) => {
             if (form.querySelector(".js-live-preview")) {
                 updateLivePreview(form);
+                form.addEventListener("reset", () => {
+                    window.setTimeout(() => updateLivePreview(form), 0);
+                });
             }
         });
     }
@@ -126,10 +144,7 @@
                 if (sortBy === "name-asc") {
                     return (a.dataset.name || "").localeCompare(b.dataset.name || "");
                 }
-                if (sortBy === "roll-asc") {
-                    return (a.dataset.roll || "").localeCompare(b.dataset.roll || "");
-                }
-                return Number(a.dataset.id) - Number(b.dataset.id);
+                return compareRollNumbers(a.dataset.roll, b.dataset.roll);
             });
 
             let visibleCount = 0;
@@ -273,26 +288,11 @@
 
                 deleteForm.action = `/StudentMarks/Delete/${encodeURIComponent(id)}`;
                 if (targetLabel) {
-                    targetLabel.textContent = `${name} (${roll})`;
+                    targetLabel.textContent = `${name} (Roll No: ${roll})`;
                 }
 
                 deleteModal.show();
             });
-        });
-    }
-
-    function wireCreatePanelFocus() {
-        const panel = document.getElementById("createStudentPanel");
-        const nameInput = document.getElementById("NewStudent_StudentName");
-        if (!panel || !nameInput) return;
-
-        panel.addEventListener("shown.bs.collapse", () => {
-            nameInput.focus();
-        });
-
-        const createForm = panel.querySelector("form");
-        createForm?.addEventListener("reset", () => {
-            window.setTimeout(() => updateLivePreview(createForm), 0);
         });
     }
 
@@ -301,6 +301,5 @@
         wireTableFiltering();
         wireEditModal();
         wireDeleteModal();
-        wireCreatePanelFocus();
     });
 })();

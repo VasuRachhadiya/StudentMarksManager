@@ -26,8 +26,6 @@
     {
         subjectColumns = StudentMarkEntryViewModel.DefaultSubjectNames.ToList();
     }
-
-    var openCreateForm = ViewData["OpenCreateForm"] as bool? == true || !ViewData.ModelState.IsValid;
 }
 
 <section class="hero-banner mb-4">
@@ -40,18 +38,13 @@
             </p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button"
-                    class="btn btn-hero-cta d-inline-flex align-items-center gap-2"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#createStudentPanel"
-                    aria-expanded="@(openCreateForm ? "true" : "false")"
-                    aria-controls="createStudentPanel">
+            <a asp-action="Create" class="btn btn-hero-cta d-inline-flex align-items-center gap-2">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
                 Add New Student
-            </button>
+            </a>
         </div>
     </div>
 </section>
@@ -156,103 +149,6 @@
     </div>
 </section>
 
-<section id="createStudentPanel" class="collapse @(openCreateForm ? "show" : "") mb-4">
-    <div class="surface-card overflow-hidden">
-        <div class="px-4 py-3 border-bottom bg-light-subtle d-flex justify-content-between align-items-center">
-            <div>
-                <h2 class="h5 fw-bold mb-0">Add Student Marks</h2>
-                <div class="text-muted small">Fill in student identity and subject marks (0&ndash;100)</div>
-            </div>
-            <button type="button"
-                    class="btn btn-sm btn-outline-secondary rounded-3"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#createStudentPanel"
-                    aria-label="Close add student panel">
-                Close
-            </button>
-        </div>
-        <div class="p-4">
-            <form asp-controller="StudentMarks" asp-action="Create" asp-antiforgery="false" method="post">
-                @Html.AntiForgeryToken()
-
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert" role="alert"></div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-7">
-                        <label asp-for="NewStudent.StudentName" class="form-label fw-semibold"></label>
-                        <input asp-for="NewStudent.StudentName" class="form-control" placeholder="e.g. Ananya Desai" autocomplete="off" />
-                        <span asp-validation-for="NewStudent.StudentName" class="text-danger small d-block mt-1"></span>
-                    </div>
-                    <div class="col-md-5">
-                        <label asp-for="NewStudent.RollNumber" class="form-label fw-semibold"></label>
-                        <input asp-for="NewStudent.RollNumber" class="form-control font-mono" placeholder="e.g. R104" autocomplete="off" />
-                        <span asp-validation-for="NewStudent.RollNumber" class="text-danger small d-block mt-1"></span>
-                    </div>
-                </div>
-
-                <div class="mb-2 d-flex justify-content-between align-items-center">
-                    <h3 class="h6 fw-bold text-uppercase text-muted mb-0">Subject-Wise Marks</h3>
-                    <span asp-validation-for="NewStudent.Subjects" class="text-danger small"></span>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    @for (var i = 0; i < Model.NewStudent.Subjects.Count; i++)
-                    {
-                        var subject = Model.NewStudent.Subjects[i];
-                        <div class="col-12 col-sm-6 col-lg-4">
-                            <div class="subject-input-tile h-100">
-                                <input type="hidden" asp-for="NewStudent.Subjects[i].SubjectName" />
-                                <input type="hidden" asp-for="NewStudent.Subjects[i].MaxMarks" />
-
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <label asp-for="NewStudent.Subjects[i].MarksObtained" class="form-label fw-semibold mb-0">
-                                        @subject.SubjectName
-                                    </label>
-                                    <span class="subject-badge-mini js-subject-indicator bg-danger-subtle text-danger">&lt; 35</span>
-                                </div>
-                                <div class="input-group">
-                                    <input asp-for="NewStudent.Subjects[i].MarksObtained"
-                                           type="number"
-                                           min="0"
-                                           max="100"
-                                           data-max-marks="@subject.MaxMarks"
-                                           class="form-control font-mono js-mark-input"
-                                           aria-label="@subject.SubjectName marks" />
-                                    <span class="input-group-text text-muted font-mono">/ @subject.MaxMarks</span>
-                                </div>
-                                <span asp-validation-for="NewStudent.Subjects[i].MarksObtained" class="text-danger small d-block mt-1"></span>
-                            </div>
-                        </div>
-                    }
-                </div>
-
-                <div class="live-preview-bar js-live-preview d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                    <div class="d-flex flex-wrap align-items-center gap-4">
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Preview Total</div>
-                            <div class="fw-bold font-mono fs-5 js-preview-total">0 / 500</div>
-                        </div>
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Percentage</div>
-                            <div class="fw-bold font-mono fs-5 text-primary js-preview-percentage">0.00%</div>
-                        </div>
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Projected Result</div>
-                            <div class="mt-1">
-                                <span class="status-badge status-badge-fail js-preview-status"><span class="status-dot"></span>Fail</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="reset" class="btn btn-outline-secondary rounded-3">Reset</button>
-                        <button type="submit" class="btn btn-brand">Save Student Result</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-</section>
-
 <section class="surface-card overflow-hidden">
     <div class="p-3 p-md-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
@@ -281,11 +177,10 @@
             </div>
 
             <select id="studentSortSelect" class="form-select form-select-sm" style="width: auto;" aria-label="Sort students">
-                <option value="default">Sort: Default</option>
+                <option value="default">Sort: Roll No. (1, 2, 3...)</option>
                 <option value="pct-desc">Sort: Highest %</option>
                 <option value="pct-asc">Sort: Lowest %</option>
                 <option value="name-asc">Sort: Name (A&ndash;Z)</option>
-                <option value="roll-asc">Sort: Roll No.</option>
             </select>
         </div>
     </div>
@@ -295,12 +190,9 @@
         <div class="p-5 text-center">
             <div class="fw-semibold fs-5 mb-1">No student records yet</div>
             <p class="text-muted mb-3">Add your first student record to start calculating subject totals and pass/fail outcomes.</p>
-            <button type="button"
-                    class="btn btn-brand"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#createStudentPanel">
+            <a asp-action="Create" class="btn btn-brand">
                 + Add First Student
-            </button>
+            </a>
         </div>
     }
     else
@@ -325,12 +217,6 @@
                     @foreach (var student in Model.Students)
                     {
                         var isPass = string.Equals(student.ResultStatus, "Pass", StringComparison.OrdinalIgnoreCase);
-                        var initials = string.Concat(student.StudentName
-                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                            .Take(2)
-                            .Select(part => char.ToUpperInvariant(part[0])));
-                        if (string.IsNullOrEmpty(initials)) initials = "ST";
-
                         var subjectsJson = JsonSerializer.Serialize(student.Subjects);
 
                         <tr class="js-student-row"
@@ -343,12 +229,9 @@
                                 <span class="roll-chip">@student.RollNumber</span>
                             </td>
                             <td class="text-nowrap">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="student-avatar" aria-hidden="true">@initials</span>
-                                    <a asp-action="Details" asp-route-id="@student.Id" class="fw-semibold text-decoration-none text-dark">
-                                        @student.StudentName
-                                    </a>
-                                </div>
+                                <a asp-action="Details" asp-route-id="@student.Id" class="fw-semibold text-decoration-none text-dark">
+                                    @student.StudentName
+                                </a>
                             </td>
                             @foreach (var subjectName in subjectColumns)
                             {
@@ -382,20 +265,16 @@
                                 @student.TotalMarksObtained <span class="text-muted fw-normal">/ @student.TotalMaxMarks</span>
                             </td>
                             <td class="text-center text-nowrap">
-                                <div class="font-mono fw-bold">@student.Percentage.ToString("F2")%</div>
-                                <div class="score-progress" aria-hidden="true">
-                                    <div class="h-100 @(isPass ? "score-progress-fill-pass" : "score-progress-fill-fail")"
-                                         style="width: @Math.Clamp(student.Percentage, 0, 100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
-                                </div>
+                                <span class="font-mono fw-bold">@student.Percentage.ToString("F2")%</span>
                             </td>
                             <td class="text-center text-nowrap">
                                 @if (isPass)
                                 {
-                                    <span class="status-badge status-badge-pass"><span class="status-dot"></span>Pass</span>
+                                    <span class="status-badge status-badge-pass">Pass</span>
                                 }
                                 else
                                 {
-                                    <span class="status-badge status-badge-fail"><span class="status-dot"></span>Fail</span>
+                                    <span class="status-badge status-badge-fail">Fail</span>
                                 }
                             </td>
                             <td class="text-end pe-4 text-nowrap">
@@ -516,7 +395,7 @@
                             </div>
                         </div>
                         <div>
-                            <span class="status-badge status-badge-pass js-preview-status"><span class="status-dot"></span>Pass</span>
+                            <span class="status-badge status-badge-pass js-preview-status">Pass</span>
                         </div>
                     </div>
                 </div>
