@@ -1,6 +1,40 @@
-﻿@{
+@{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="surface-card p-4 p-md-5">
+    <h1 class="h3 fw-bold mb-2">@ViewData["Title"]</h1>
+    <p class="text-muted small mb-4">Last updated: December 15, 2026 &mdash; Application Notice</p>
+
+    <h2 class="h5 fw-semibold mt-4">1. Overview &amp; Data Processed</h2>
+    <p>
+        <strong>StudentMarksManager</strong> processes student academic records entered by users, specifically:
+        student names, roll numbers, subject names, subject marks obtained, maximum marks, and computed totals,
+        percentages, and Pass/Fail results.
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">2. Storage &amp; Retention (Current Build)</h2>
+    <p>
+        In the current configuration, all records are stored solely in volatile application memory
+        (<code>InMemoryStudentMarksRepository</code>) and are pre-seeded with fictional sample data.
+        No persistent database, external cloud storage, or third-party data processor is connected by default.
+        Records are cleared when the application process restarts.
+    </p>
+
+    <h2 class="h5 fw-semibold mt-4">3. Cookies &amp; Third-Party Services</h2>
+    <ul>
+        <li><strong>Essential Cookies Only:</strong> This application uses strictly necessary HTTP-only cookies for Cross-Site Request Forgery (CSRF) protection and temporary status messages (<code>TempData</code>).</li>
+        <li><strong>No Tracking or Analytics:</strong> No third-party analytics, advertising scripts, or behavioral tracking are used.</li>
+        <li><strong>No External Font or Script CDNs:</strong> All stylesheets, scripts, and system fonts are served locally or from the user's device.</li>
+    </ul>
+
+    <h2 class="h5 fw-semibold mt-4">4. Institutional / Production Deployment Notice</h2>
+    <p>
+        If this software is deployed by an educational institution or organization to process real student data,
+        the deploying operator is responsible for implementing authentication and role-based access control,
+        publishing their official legal entity details and grievance/privacy contact
+        (<code>[OPERATOR_PRIVACY_CONTACT]</code>), defining a formal retention schedule, and complying with
+        applicable data protection laws (such as India's Digital Personal Data Protection Act, 2023, including
+        verifiable parental consent requirements where minors' personal data is processed).
+    </p>
+</div>

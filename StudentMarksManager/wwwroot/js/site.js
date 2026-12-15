@@ -296,10 +296,19 @@
         });
     }
 
+    function wirePrintButtons() {
+        document.querySelectorAll(".js-print-report").forEach((button) => {
+            button.addEventListener("click", () => {
+                window.print();
+            });
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
         wireMarkInputs(document);
         wireTableFiltering();
         wireEditModal();
         wireDeleteModal();
+        wirePrintButtons();
     });
 })();

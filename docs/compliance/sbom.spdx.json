@@ -1,0 +1,112 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "StudentMarksManager-SBOM",
+  "documentNamespace": "https://spdx.org/spdxdocs/StudentMarksManager-2026-12-15",
+  "creationInfo": {
+    "created": "2026-12-15T05:45:00Z",
+    "creators": [
+      "Tool: Manual-Audit-Inventory"
+    ]
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package-StudentMarksManager",
+      "name": "StudentMarksManager",
+      "versionInfo": "net10.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-Bootstrap",
+      "name": "Bootstrap",
+      "versionInfo": "5.3.3",
+      "downloadLocation": "https://getbootstrap.com/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011-2024 The Bootstrap Authors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jQuery",
+      "name": "jQuery",
+      "versionInfo": "3.7.1",
+      "downloadLocation": "https://jquery.com/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright OpenJS Foundation and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jQueryValidation",
+      "name": "jQuery Validation Plugin",
+      "versionInfo": "1.21.0",
+      "downloadLocation": "https://jqueryvalidation.org/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jörn Zaefferer"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jQueryValidationUnobtrusive",
+      "name": "jQuery Validation Unobtrusive",
+      "versionInfo": "UNVERIFIED",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "Copyright (c) .NET Foundation and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-xunit",
+      "name": "xunit",
+      "versionInfo": "2.9.3",
+      "downloadLocation": "https://www.nuget.org/packages/xunit/2.9.3",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-MicrosoftNETTestSdk",
+      "name": "Microsoft.NET.Test.Sdk",
+      "versionInfo": "17.14.1",
+      "downloadLocation": "https://www.nuget.org/packages/Microsoft.NET.Test.Sdk/17.14.1",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-coverlet-collector",
+      "name": "coverlet.collector",
+      "versionInfo": "6.0.4",
+      "downloadLocation": "https://www.nuget.org/packages/coverlet.collector/6.0.4",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-xunit-runner-visualstudio",
+      "name": "xunit.runner.visualstudio",
+      "versionInfo": "3.1.4",
+      "downloadLocation": "https://www.nuget.org/packages/xunit.runner.visualstudio/3.1.4",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-StudentMarksManager"
+    }
+  ]
+}
